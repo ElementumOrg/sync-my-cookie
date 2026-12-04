@@ -88,7 +88,7 @@ After signing in, set an encryption key to encrypt the data and click `Set`. The
 
 Now feel free to use this extension.
 
-Note: If the optional `Gist ID` and `Filename` fields are empty, the extension reuses the newest existing sync Gist, or creates one if none exists. To synchronize cookies between two browsers, use the same `encryption key`, `Gist ID` and `Filename` on both; each browser must sign in with GitHub separately. The Import/Export buttons copy the encryption key, Gist ID and Filename configuration between browsers; they do not copy the GitHub authorization.
+Note: If the optional `Gist ID` and `Filename` fields are empty, the extension reuses the newest existing sync Gist, or creates one if none exists. To synchronize cookies between two browsers, sign in on one browser, click `Export` there and `Import` + `Set` on the other. Export copies the GitHub authorization, encryption key, Gist ID and Filename, so keep the exported string private. Don't sign in with GitHub on each browser: GitHub keeps a single token for the extension, and every new sign-in invalidates it on all other browsers.
 
 When `Gist ID` is empty, clicking `Set` lets you pick an existing sync Gist (showing its last update and number of domains). The Settings page also lists the domains in the selected Gist with their cookie counts and last push times. For Gists created before per-domain timestamps were recorded, the Gist's last update time is shown until the next push.
 

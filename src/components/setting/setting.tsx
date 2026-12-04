@@ -94,6 +94,12 @@ class Setting extends Component<Prop, State> {
                 Only the <b>gist</b> scope is requested.
               </p>
             )}
+            {!this.state.authLoading && (
+              <p className={style.hint}>
+                Already signed in on another browser? Click <b>Export</b> there and <b>Import</b> here instead.
+                Signing in here signs that browser out.
+              </p>
+            )}
             <Button
               type='primary'
               icon='github'
@@ -324,9 +330,11 @@ class Setting extends Component<Prop, State> {
       const user = await github.getUser(token);
       this.setState({ login: user.login });
     } catch (err) {
-      if ((err as any).status === 401) {
+      // Only drop the token if it is still the stored one: a newer token may have arrived via chrome.storage.sync.
+      if ((err as any).status === 401 && await setting.get('token') === token) {
         await github.signOut();
         this.setState({ token: '', login: '', domains: [], domainsError: '' });
+        message.warning('Signed out: GitHub sign-in was used on another browser. Export settings there and Import here.', 10);
       }
     } finally {
       this.setState({ authLoading: false });
@@ -381,7 +389,13 @@ class Setting extends Component<Prop, State> {
       message.error('Fail to import: Invalid data');
       return;
     }
+    // GitHub keeps one token per user/app/scope and a new sign-in invalidates it, so browsers share it via import.
+    const token = imported.token || this.state.token;
+    if (imported.token) {
+      this.loadUser(imported.token);
+    }
     this.setState({
+      token,
       password: imported.password,
       gistId: imported.gistId,
       filename: imported.filename,
@@ -410,6 +424,7 @@ class Setting extends Component<Prop, State> {
       this.state.filename
     ) {
       const base64 = btoa(JSON.stringify({
+        token: this.state.token,
         password: this.state.password,
         gistId: this.state.gistId,
         filename: this.state.filename,
