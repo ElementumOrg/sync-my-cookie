@@ -3,19 +3,31 @@ name: Build extension
 on:
   push:
     branches: [master]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One run per branch at a time, so two runs cannot pick the same version.
+concurrency:
+  group: build-${{ github.ref }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Before setup-node, so that its cache step uses the Yarn named in package.json.
+      - name: Enable Corepack
+        run: corepack enable
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -24,7 +36,7 @@ jobs:
           cache: yarn
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: yarn install --immutable
 
       - name: Build
         run: yarn build
@@ -32,14 +44,71 @@ jobs:
       - name: Test
         run: yarn test
 
-      - name: Package
+      # package.json wins when a human raised it above the latest release; otherwise bump the patch.
+      - name: Resolve version
+        id: version
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          (cd build && zip -9 -r "../sync-my-cookie-${VERSION}.zip" .)
+          BASE=$(node -p "require('./package.json').version")
+          LATEST=$(git tag --list --sort=v:refname | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | tail -n 1)
+          HIGHEST=$(printf '%s\n' $LATEST "$BASE" | sort -V | tail -n 1)
+          if [ "$HIGHEST" = "$LATEST" ]; then
+            VERSION="${LATEST%.*}.$(( ${LATEST##*.} + 1 ))"
+          else
+            VERSION=$BASE
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sed -i -E "s/^(  \"version\": )\"[^\"]*\"/\1\"${VERSION}\"/" build/manifest.json
+          mkdir -p dist
+          (cd build && zip -9 -r "../dist/sync-my-cookie-${VERSION}.zip" .)
 
       - name: Upload installable extension
+        id: upload
         uses: actions/upload-artifact@v7
         with:
-          path: sync-my-cookie-*.zip
+          path: dist/sync-my-cookie-*.zip
           archive: false
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download extension
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist
+          skip-decompress: true
+
+      # The push is rejected if master has moved on; the run for the newer commit releases instead.
+      # Pushes made with GITHUB_TOKEN do not start another run.
+      - name: Commit and tag version
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          sed -i -E "s/^(  \"version\": )\"[^\"]*\"/\1\"${VERSION}\"/" package.json manifest.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --allow-empty -m "Release ${VERSION}" package.json manifest.json
+          git tag "v${VERSION}"
+          git push --atomic origin HEAD:master "v${VERSION}"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" "dist/sync-my-cookie-${VERSION}.zip" \
+            --verify-tag --title "$VERSION" --generate-notes

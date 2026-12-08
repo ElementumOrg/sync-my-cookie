@@ -61,6 +61,26 @@ test('options page offers the storage provider and saves GitHub settings', async
   window.close();
 });
 
+test('popup opens the settings once the provider is configured', async () => {
+  const world = createWorld(JSON.stringify(legacy));
+  let opened = 0;
+  world.chrome.runtime.openOptionsPage = () => { opened += 1; };
+  const window = await openPage('popup', world);
+  window.document.querySelector('button[aria-label="Settings"]').click();
+  assert.strictEqual(opened, 1);
+});
+
+test('popup offers no push on pages that are not websites', async () => {
+  const world = createWorld(JSON.stringify(legacy));
+  world.chrome.tabs.query = (query, done) => done([{ url: 'chrome://extensions/' }]);
+  const window = await openPage('popup', world);
+  const push = [...window.document.querySelectorAll('button')].find((item) => item.textContent === 'Push');
+  assert.match(window.document.querySelector('[class*="console-module__domain__"]').textContent, /SyncMyCookie/);
+  assert.ok(push.disabled);
+  assert.deepStrictEqual(world.errors, []);
+  window.close();
+});
+
 test('popup asks for setup until the provider is configured', async () => {
   const world = createWorld();
   delete world.store.sync.__PASSWORD__;

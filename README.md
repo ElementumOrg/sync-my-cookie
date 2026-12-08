@@ -15,24 +15,31 @@ Current builds require Chrome (or another Chromium-based browser) **130 or newer
 
 ### From a release build
 
-1. Download the latest `sync-my-cookie-<version>.zip` from [Releases](https://github.com/ElementumOrg/sync-my-cookie/releases).
+1. Download the latest `sync-my-cookie-<version>.zip` from [Releases](../../releases).
 2. Unzip it.
 3. Open `chrome://extensions` and enable **Developer mode**.
 4. Click **Load unpacked** and select the unzipped folder. It must contain `manifest.json` at its root.
 
 ### From source
 
-Requirements: [Node.js](https://nodejs.org/) 24.15 or newer (22.22.2+ also works) and [Yarn](https://yarnpkg.com/). On Windows, run the commands in Git Bash or WSL, since the build scripts use Unix shell commands.
+Requirements: [Node.js](https://nodejs.org/) 24.15 or newer (22.22.2+ also works) and [Yarn](https://yarnpkg.com/) 4, which [Corepack](https://github.com/nodejs/corepack) installs from the version in `package.json`: run `corepack enable` once (Node.js 25 and later need `npm install -g corepack` first). On Windows, run the commands in Git Bash or WSL, since the build scripts use Unix shell commands.
 
 ```bash
 git clone https://github.com/ElementumOrg/sync-my-cookie.git
 cd sync-my-cookie
+corepack enable      # once per machine
 yarn install
 yarn build
 yarn test           # smoke tests against build/
 ```
 
 `yarn build` compiles the extension into `build/`. Then open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select that `build` folder. GitHub sign-in uses the extension's registered OAuth App; see [GitHub OAuth app (builds)](#github-oauth-app-builds) to use a different one.
+
+### Dev container
+
+The dev container creates any missing `~/.claude`, `~/.vscode/extensions`, and `~/.ssh` directories on the Linux or macOS host before binding them into the `node` user's home. A newly created `~/.ssh` has mode `700`; existing directory permissions are left unchanged. Their files must be accessible to the container user; SSH also requires appropriately restrictive permissions. With a remote Docker daemon, the mount sources must also exist on the daemon host.
+
+These are read-write mounts: container processes can read and modify host files, including SSH private keys and Claude credentials. Only use the container with trusted code. Claude settings outside `~/.claude` (such as `~/.claude.json`) and credentials stored in a host keychain are not mounted. VS Code extensions may need a separate container-compatible version when the host and container platforms differ.
 
 ### Development build
 
@@ -48,7 +55,20 @@ To build the distributable zip locally:
 make
 ```
 
-It produces `sync-my-cookie-<version>.zip` in the repository root.
+It produces `dist/sync-my-cookie-<version>.zip`.
+
+### Releases
+
+Every push to `master` publishes `sync-my-cookie-<version>.zip` to this repository's [Releases](../../releases).
+
+1. The patch number advances automatically from the latest `v<version>` tag.
+1. To bump major or minor, raise `version` in `package.json`.
+1. CI commits the released version to `package.json` and `manifest.json` on `master`, so pull before your next push.
+
+If GitHub Actions is unavailable, release by hand with the [GitHub CLI](https://cli.github.com/), signed in using `gh auth login`:
+
+1. Raise `version` in `package.json`, then commit and push.
+1. Run `make upload`. It publishes to the `origin` repository and refuses to overwrite an existing version.
 
 ## Scenes to be used
 ### Avoid frequent logins
@@ -72,7 +92,7 @@ In order to share cookies across devices, this extension encrypts your cookies a
 If you have suggestions for using other types of storage to save data, please create an issue [here](https://github.com/ElementumOrg/sync-my-cookie/issues).
 
 ### Sign in with GitHub
-Right click on the extension and click on `Options`.
+Click the gear icon in the popup, or right click on the extension and click on `Options`.
 
 ![right click](./assets/docs/right_click.jpg)
 
