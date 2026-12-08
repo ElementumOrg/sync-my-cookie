@@ -15,6 +15,7 @@ import { getDomain, move2Front } from './utils/utils';
 
 interface State {
   isSetting: boolean;
+  isLoading: boolean;
   currentDomain: string;
   domainList: string[];
   providerId?: ProviderId;
@@ -26,6 +27,7 @@ class Popup extends Component<{}, State> {
     super(prop);
     this.state = {
       isSetting: false,
+      isLoading: true,
       currentDomain: '',
       domainList: [],
     };
@@ -44,7 +46,16 @@ class Popup extends Component<{}, State> {
       </div>
     ) : (
       <div className={style.wrapper}>
+        <Button
+          className={style.settingsButton}
+          shape='circle'
+          icon='setting'
+          title='Settings'
+          aria-label='Settings'
+          onClick={this.handleOpenSettings}
+        />
         <Console
+          isLoading={this.state.isLoading}
           domain={this.state.currentDomain}
           canMerge={this.state.domainList.includes(this.state.currentDomain)}
           onMerge={this.handleMerge}
@@ -75,6 +86,7 @@ class Popup extends Component<{}, State> {
     await this.initStore();
     this.setState((prevState) => {
       return {
+        isLoading: false,
         currentDomain,
         domainList: move2Front(prevState.domainList, currentDomain),
       };

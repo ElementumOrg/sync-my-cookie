@@ -181,7 +181,7 @@ Record the results here.
 
 ## Working on this repository
 
-Requires Node.js 24.15+ (or 22.22.2+) and **Yarn** only; do not add `package-lock.json`.
+Requires Node.js 24.15+ (or 22.22.2+) and **Yarn** 4 only (run `corepack enable` once); do not add `package-lock.json`.
 
 ```bash
 yarn install

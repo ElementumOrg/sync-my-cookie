@@ -1,6 +1,14 @@
 .wrapper {
   width: 400px;
   height: 450px;
+  position: relative;
+}
+
+.settingsButton {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
 }
 
 .settingWrapper {

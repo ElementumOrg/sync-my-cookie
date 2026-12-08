@@ -8,7 +8,10 @@ const { Textfit } = require('react-textfit');
 
 import uniq from 'lodash/uniq';
 
+const NO_WEBSITE_TITLE = 'SyncMyCookie';
+
 interface Prop {
+  isLoading: boolean;
   domain: string;
   canMerge: boolean;
   onMerge: () => void;
@@ -37,14 +40,14 @@ class Console extends Component<Prop, State> {
     };
   }
   public render() {
-    if (this.props.domain) {
+    if (!this.props.isLoading) {
       return (
         <div className={style.wrapper}>
           <Textfit
             className={style.domain}
             max={40}
           >
-            {this.props.domain}
+            {this.props.domain || NO_WEBSITE_TITLE}
           </Textfit>
           <div className={style.sliders}>
             <div className={style.one}>
@@ -100,6 +103,7 @@ class Console extends Component<Prop, State> {
               type='primary'
               onClick={this.handlePush}
               loading={this.state.pushLoading}
+              disabled={!this.props.domain}
               size='large'
             >
               Push

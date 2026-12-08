@@ -1,6 +1,8 @@
 function getHostname(url: string): string {
   try {
-    return new URL(url).hostname;
+    const { protocol, hostname } = new URL(url);
+    // Browser and extension pages have a hostname too, but are not websites.
+    return protocol === 'http:' || protocol === 'https:' ? hostname : '';
   } catch (e) {
     return '';
   }

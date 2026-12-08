@@ -1,5 +1,7 @@
 /node_modules
+/.yarn
 /.vscode
+/dist/
 
 /build/*
 !/build/.gitkeep
