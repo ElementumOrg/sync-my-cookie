@@ -24,6 +24,13 @@ export function getProviderId(): Promise<ProviderId> {
   });
 }
 
+/** False until the user picks a provider, while `getProviderId` returns the default. */
+export function hasChosenProvider(): Promise<boolean> {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(keys.PROVIDER_KEY, (result) => resolve(!!result[keys.PROVIDER_KEY]));
+  });
+}
+
 export function setProviderId(id: ProviderId): Promise<void> {
   return new Promise((resolve) => chrome.storage.local.set({ [keys.PROVIDER_KEY]: id }, () => resolve()));
 }

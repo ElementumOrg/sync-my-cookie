@@ -81,9 +81,19 @@ test('popup offers no push on pages that are not websites', async () => {
   window.close();
 });
 
+test('popup names no particular storage before one is chosen', async () => {
+  const world = createWorld();
+  delete world.store.sync.__PASSWORD__;
+  const window = await openPage('popup', world);
+  assert.match(window.document.body.textContent, /Setup required.*GitHub Gist or Bitwarden/s);
+  assert.doesNotMatch(window.document.body.textContent, /encryption key/);
+  window.close();
+});
+
 test('popup asks for setup until the provider is configured', async () => {
   const world = createWorld();
   delete world.store.sync.__PASSWORD__;
+  world.store.local.__PROVIDER__ = 'github';
   const window = await openPage('popup', world);
   assert.match(window.document.body.textContent, /Setup required.*encryption key/s);
   window.close();

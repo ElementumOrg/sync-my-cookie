@@ -7,7 +7,7 @@ import { Button, Modal } from 'antd';
 import Console from './components/console/console';
 import Domains from './components/domain-list/domain-list';
 
-import { cookieStore, getProviderId, ProviderId } from './providers';
+import { cookieStore, getProviderId, hasChosenProvider, ProviderId, providers } from './providers';
 import { setupHelp } from './providers/setup-help';
 import * as chromeUtils from './utils/chrome';
 import { auto } from './utils/store';
@@ -73,14 +73,25 @@ class Popup extends Component<{}, State> {
 
   private renderSetupHelp() {
     if (!this.state.providerId) {
-      return null;
+      return (
+        <>
+          <p>SyncMyCookie needs a place to store your cookies:</p>
+          <ol>
+            <li>Open Settings.</li>
+            <li>Choose a storage: {Object.values(providers).map(({ label }) => label).join(' or ')}.</li>
+            <li>Complete its settings and click <b>Set</b>.</li>
+          </ol>
+        </>
+      );
     }
     const SetupHelp = setupHelp[this.state.providerId];
     return <SetupHelp />;
   }
 
   public async componentDidMount() {
-    this.setState({ providerId: await getProviderId() });
+    if (await hasChosenProvider()) {
+      this.setState({ providerId: await getProviderId() });
+    }
     const url = await chromeUtils.getCurrentTabUrl();
     const currentDomain = getDomain(url);
     await this.initStore();
