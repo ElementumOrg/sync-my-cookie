@@ -1,6 +1,4 @@
-.wrapper {
-  height: 100%;
-  padding: 0 25px;
+.root {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -42,13 +40,6 @@
 
   .panel {
     border: 0;
-  }
-
-  .logo {
-    height: 100px;
-    width: 100px;
-    align-self: center;
-    margin-bottom: 10px;
   }
 
   .port {

@@ -1,20 +1,23 @@
 import React, { Component } from 'react';
 import ReactDom from 'react-dom';
-const style = require('./popup.module.scss');
+import style from './popup.module.scss';
 import './global.scss';
 
 import { Button, Modal } from 'antd';
 import Console from './components/console/console';
 import Domains from './components/domain-list/domain-list';
 
+import { cookieStore, getProviderId, ProviderId } from './providers';
+import { setupHelp } from './providers/setup-help';
 import * as chromeUtils from './utils/chrome';
-import { auto, gist } from './utils/store';
+import { auto } from './utils/store';
 import { getDomain, move2Front } from './utils/utils';
 
 interface State {
   isSetting: boolean;
   currentDomain: string;
   domainList: string[];
+  providerId?: ProviderId;
 }
 
 class Popup extends Component<{}, State> {
@@ -32,12 +35,7 @@ class Popup extends Component<{}, State> {
         <div className={style.settingWrapper}>
           <div className={style.setup}>
             <h3>Setup required</h3>
-            <p>SyncMyCookie needs GitHub access and an encryption key:</p>
-            <ol>
-              <li>Open Settings.</li>
-              <li>Click <b>Sign in with GitHub</b> and enter the code shown on GitHub.</li>
-              <li>Set an encryption key and click <b>Set</b>.</li>
-            </ol>
+            {this.renderSetupHelp()}
             <Button type='primary' onClick={this.handleOpenSettings}>Open Settings</Button>
           </div>
         </div>
@@ -60,10 +58,19 @@ class Popup extends Component<{}, State> {
     );
   }
 
+  private renderSetupHelp() {
+    if (!this.state.providerId) {
+      return null;
+    }
+    const SetupHelp = setupHelp[this.state.providerId];
+    return <SetupHelp />;
+  }
+
   public async componentDidMount() {
+    this.setState({ providerId: await getProviderId() });
     const url = await chromeUtils.getCurrentTabUrl();
     const currentDomain = getDomain(url);
-    await this.initGist();
+    await this.initStore();
     this.setState((prevState) => {
       return {
         currentDomain,
@@ -83,7 +90,7 @@ class Popup extends Component<{}, State> {
         cancelText: 'No',
         async onOk() {
           await auto.remove(domain);
-          const domainList = await gist.remove(domain, that.state.domainList);
+          const domainList = await cookieStore.removeDomain(domain, that.state.domainList);
           let currentDomain: string;
           if (domainList.length === 0) {
             currentDomain = getDomain(await chromeUtils.getCurrentTabUrl());
@@ -113,7 +120,7 @@ class Popup extends Component<{}, State> {
   }
 
   private handleMerge = async () => {
-    const savedCookie = await gist.getCookies(this.state.currentDomain);
+    const savedCookie = await cookieStore.getCookies(this.state.currentDomain);
     await chromeUtils.importCookies(savedCookie);
     Modal.success({
       title: 'Merged',
@@ -130,7 +137,7 @@ class Popup extends Component<{}, State> {
       });
       return;
     }
-    const domainList = await gist.set([{
+    const domainList = await cookieStore.setCookies([{
       domain: this.state.currentDomain,
       cookies,
     }], this.state.domainList);
@@ -150,8 +157,8 @@ class Popup extends Component<{}, State> {
     window.close();
   }
 
-  private async initGist() {
-    const ready = await gist.init();
+  private async initStore() {
+    const ready = await cookieStore.init();
     if (!ready) {
       this.setState({
         isSetting: true,
@@ -159,7 +166,7 @@ class Popup extends Component<{}, State> {
       return;
     }
     try {
-      const domainList = await gist.getDomainList();
+      const domainList = await cookieStore.listDomains();
       this.setState((prevState) => {
         return {
           domainList: move2Front(domainList, prevState.currentDomain),

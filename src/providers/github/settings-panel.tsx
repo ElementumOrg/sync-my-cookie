@@ -1,21 +1,22 @@
 import React, { Component } from 'react';
-import './setting.scss';
-const style = require('./setting.module.scss');
+import './settings-panel.scss';
+import style from './settings-panel.module.scss';
 
 import { Modal } from 'antd';
 import { Button, Collapse, Icon, Input, message, Popover, Radio, Spin, Tooltip } from 'antd';
 
 import { Kevast } from 'kevast';
 import { KevastEncrypt } from 'kevast-encrypt';
-import * as github from '../../utils/github-auth';
+import * as autoKeys from '../../utils/keys';
+import * as github from './auth';
+import { setting } from './config';
 import {
   DEFAULT_FILENAME,
   GistCandidate,
   KevastGist,
   listGistCandidates,
-} from '../../utils/kevast-gist';
-import * as keys from '../../utils/keys';
-import { setting } from '../../utils/store';
+} from './gist-storage';
+import * as keys from './keys';
 
 interface Prop {
   onSet: () => void;
@@ -48,7 +49,7 @@ export interface State {
   importValue: string;
 }
 
-class Setting extends Component<Prop, State> {
+class GithubSettingsPanel extends Component<Prop, State> {
   private pendingSet = false;
   public constructor(props: Prop) {
     super(props);
@@ -70,8 +71,7 @@ class Setting extends Component<Prop, State> {
   }
   public render() {
     return (
-      <div className={style.wrapper}>
-        <img className={style.logo} src='/icon/icon128.png' />
+      <div className={style.root}>
         {this.state.login ? (
           <div className={style.auth}>
             <span>
@@ -469,7 +469,8 @@ class Setting extends Component<Prop, State> {
       });
       return;
     }
-    await new Promise<void>((resolve) => chrome.storage.local.clear(resolve));
+    // Auto push/merge rules belong to the previous Gist.
+    await new Promise<void>((resolve) => chrome.storage.local.remove(autoKeys.AUTO_CONFIG_KEY, () => resolve()));
     const gistId = await kevastGist.getGistId();
     const filename = await kevastGist.getFilename();
     await setting.set({
@@ -623,4 +624,4 @@ class Setting extends Component<Prop, State> {
   }
 }
 
-export default Setting;
+export default GithubSettingsPanel;

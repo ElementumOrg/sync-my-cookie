@@ -12,7 +12,6 @@ ZIP_FILE = $(NAME)-$(VERSION).$(ZIP_SUFFIX)
 all: clean zip
 
 $(ZIP_FILE):
-	export NODE_OPTIONS=--openssl-legacy-provider
 	yarn
 	yarn build
 
