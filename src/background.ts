@@ -14,23 +14,28 @@ const DEBOUNCE_DELAY = 10000;
 
 // Auto Merge
 const handleAutoMerge = async () => {
-  await cookieStore.refresh()
-  console.log('Auto merge running');
-  const list = (await filterDomain('autoMerge')).map(([domain]) => domain);
-  if (list.length === 0) {
-    console.log('No domains need auto merge');
-    return;
-  }
-  console.log(`Total ${list.length} domains need auto merge: ${list.join(',')}`);
-  let done = 0;
-  for (const domain of list) {
-    const cookies = await cookieStore.getCookies(domain);
-    await chromeUtil.importCookies(cookies);
-    done++;
-    console.log(`[${done}/${list.length}] ${cookies.length} cookies for ${domain} have been merged`);
-  }
-  if (done) {
-    badge(`↓${done}`);
+  try {
+    await cookieStore.refresh();
+    console.log('Auto merge running');
+    const list = (await filterDomain('autoMerge')).map(([domain]) => domain);
+    if (list.length === 0) {
+      console.log('No domains need auto merge');
+      return;
+    }
+    console.log(`Total ${list.length} domains need auto merge: ${list.join(',')}`);
+    let done = 0;
+    for (const domain of list) {
+      const cookies = await cookieStore.getCookies(domain);
+      await chromeUtil.importCookies(cookies);
+      done++;
+      console.log(`[${done}/${list.length}] ${cookies.length} cookies for ${domain} have been merged`);
+    }
+    if (done) {
+      badge(`↓${done}`);
+    }
+  } catch (err) {
+    console.error(err);
+    badge('err', 'black', 100000);
   }
 };
 

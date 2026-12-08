@@ -18,6 +18,7 @@ interface State {
   currentDomain: string;
   domainList: string[];
   providerId?: ProviderId;
+  error?: string;
 }
 
 class Popup extends Component<{}, State> {
@@ -36,6 +37,7 @@ class Popup extends Component<{}, State> {
           <div className={style.setup}>
             <h3>Setup required</h3>
             {this.renderSetupHelp()}
+            {this.state.error && <p className={style.error}>{this.state.error}</p>}
             <Button type='primary' onClick={this.handleOpenSettings}>Open Settings</Button>
           </div>
         </div>
@@ -89,8 +91,15 @@ class Popup extends Component<{}, State> {
         okType: 'danger',
         cancelText: 'No',
         async onOk() {
+          let domainList: string[];
+          try {
+            domainList = await cookieStore.removeDomain(domain, that.state.domainList);
+          } catch (err) {
+            showError('Delete failed', err);
+            resolve();
+            return;
+          }
           await auto.remove(domain);
-          const domainList = await cookieStore.removeDomain(domain, that.state.domainList);
           let currentDomain: string;
           if (domainList.length === 0) {
             currentDomain = getDomain(await chromeUtils.getCurrentTabUrl());
@@ -120,12 +129,16 @@ class Popup extends Component<{}, State> {
   }
 
   private handleMerge = async () => {
-    const savedCookie = await cookieStore.getCookies(this.state.currentDomain);
-    await chromeUtils.importCookies(savedCookie);
-    Modal.success({
-      title: 'Merged',
-      content: `${savedCookie.length} cookies merged`,
-    });
+    try {
+      const savedCookie = await cookieStore.getCookies(this.state.currentDomain);
+      await chromeUtils.importCookies(savedCookie);
+      Modal.success({
+        title: 'Merged',
+        content: `${savedCookie.length} cookies merged`,
+      });
+    } catch (err) {
+      showError('Merge failed', err);
+    }
   }
 
   private handlePush = async () => {
@@ -137,10 +150,16 @@ class Popup extends Component<{}, State> {
       });
       return;
     }
-    const domainList = await cookieStore.setCookies([{
-      domain: this.state.currentDomain,
-      cookies,
-    }], this.state.domainList);
+    let domainList: string[];
+    try {
+      domainList = await cookieStore.setCookies([{
+        domain: this.state.currentDomain,
+        cookies,
+      }], this.state.domainList);
+    } catch (err) {
+      showError('Push failed', err);
+      return;
+    }
     Modal.success({
       title: 'Pushed',
       content: `${cookies.length} cookies pushed`,
@@ -175,9 +194,14 @@ class Popup extends Component<{}, State> {
     } catch (err) {
       this.setState({
         isSetting: true,
+        error: (err as Error).message,
       });
     }
   }
+}
+
+function showError(title: string, err: unknown) {
+  Modal.error({ title, content: (err as Error).message });
 }
 
 ReactDom.render(

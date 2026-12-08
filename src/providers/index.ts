@@ -1,11 +1,14 @@
 // The provider registry and the cookie store of the selected provider.
 // To add a provider: add it here, then to `settings-panels.ts` and `setup-help.ts`.
 import * as keys from '../utils/keys';
+import { CONFIG_KEY as BITWARDEN_CONFIG_KEY } from './bitwarden/config';
+import { bitwardenProvider } from './bitwarden/store';
 import { githubProvider } from './github/store';
 import { CookieStore, DomainCookies, Provider } from './types';
 
 export const providers = {
   github: githubProvider,
+  bitwarden: bitwardenProvider,
 };
 
 export type ProviderId = keyof typeof providers;
@@ -27,10 +30,10 @@ export function setProviderId(id: ProviderId): Promise<void> {
 
 let current: Promise<CookieStore | null> | null = null;
 
-// Reopen after the provider or its settings change. Provider settings live in
-// `sync`; in `local`, only the selected provider matters here.
+// Reopen after the provider or its settings change. GitHub's settings live in
+// `sync`; Bitwarden's and the selected provider live in `local`.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'sync' || changes[keys.PROVIDER_KEY]) {
+  if (area === 'sync' || changes[keys.PROVIDER_KEY] || changes[BITWARDEN_CONFIG_KEY]) {
     current = null;
   }
 });

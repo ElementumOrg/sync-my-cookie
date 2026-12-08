@@ -1,0 +1,25 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  .label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .field {
+    margin-bottom: 10px;
+  }
+
+  .remove {
+    margin-top: 10px;
+  }
+
+  .error {
+    margin-bottom: 10px;
+    color: #f5222d;
+    font-size: 13px;
+  }
+}
