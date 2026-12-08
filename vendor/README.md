@@ -2,7 +2,9 @@
 
 The `kevast`, `kevast-chrome` and `kevast-encrypt` packages were removed from
 the npm registry on 2026-06-16, which broke clean installs. They are vendored
-here unchanged so the extension can still be built.
+here so the extension can still be built. The code is unchanged; the one edit is
+`kevast-encrypt`'s `node-forge` dependency, raised from `^0.7.6` to `^1.4.4` for
+security fixes.
 
 These copies come from the published npm packages (dist only) and are MIT
 licensed; the license files are kept next to each package.

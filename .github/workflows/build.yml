@@ -28,8 +28,9 @@ jobs:
 
       - name: Build
         run: yarn build
-        env:
-          NODE_OPTIONS: --openssl-legacy-provider
+
+      - name: Test
+        run: yarn test
 
       - name: Package
         run: |

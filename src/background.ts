@@ -1,6 +1,12 @@
-import _ from 'lodash';
+import debounce from 'lodash/debounce';
+import isEqual from 'lodash/isEqual';
+import keyBy from 'lodash/keyBy';
+import mapValues from 'lodash/mapValues';
+import pick from 'lodash/pick';
+import uniq from 'lodash/uniq';
+import { cookieStore } from './providers';
 import * as chromeUtil from './utils/chrome';
-import { auto, AutoConfiguration, gist } from './utils/store';
+import { auto, AutoConfiguration } from './utils/store';
 
 const DEBOUNCE_DELAY = 10000;
 
@@ -8,28 +14,33 @@ const DEBOUNCE_DELAY = 10000;
 
 // Auto Merge
 const handleAutoMerge = async () => {
-  await gist.updateData()
-  console.log('Auto merge running');
-  const list = (await filterDomain('autoMerge')).map(([domain]) => domain);
-  if (list.length === 0) {
-    console.log('No domains need auto merge');
-    return;
-  }
-  console.log(`Total ${list.length} domains need auto merge: ${list.join(',')}`);
-  let done = 0;
-  for (const domain of list) {
-    const cookies = await gist.getCookies(domain);
-    await chromeUtil.importCookies(cookies);
-    done++;
-    console.log(`[${done}/${list.length}] ${cookies.length} cookies for ${domain} have been merged`);
-  }
-  if (done) {
-    badge(`↓${done}`);
+  try {
+    await cookieStore.refresh();
+    console.log('Auto merge running');
+    const list = (await filterDomain('autoMerge')).map(([domain]) => domain);
+    if (list.length === 0) {
+      console.log('No domains need auto merge');
+      return;
+    }
+    console.log(`Total ${list.length} domains need auto merge: ${list.join(',')}`);
+    let done = 0;
+    for (const domain of list) {
+      const cookies = await cookieStore.getCookies(domain);
+      await chromeUtil.importCookies(cookies);
+      done++;
+      console.log(`[${done}/${list.length}] ${cookies.length} cookies for ${domain} have been merged`);
+    }
+    if (done) {
+      badge(`↓${done}`);
+    }
+  } catch (err) {
+    console.error(err);
+    badge('err', 'black', 100000);
   }
 };
 
 // Auto Push
-const handleAutoPush = _.debounce(async () => {
+const handleAutoPush = debounce(async () => {
   try {
     console.log('Auto push running');
     const list = await filterDomain('autoPush');
@@ -43,11 +54,11 @@ const handleAutoPush = _.debounce(async () => {
     for (const [domain, config] of list) {
       console.log(`Processing domain ${domain}`);
       const newCookies = await chromeUtil.exportCookies(domain);
-      const oldCookies = await gist.getCookies(domain);
+      const oldCookies = await cookieStore.getCookies(domain);
       let rules: string[];
       if (config.autoPushName.length === 0) {
         console.log('No auto push rules configured for this domain, using all saved cookie names as rules by default');
-        rules = _.uniq(oldCookies.map((cookie) => cookie.name as string));
+        rules = uniq(oldCookies.map((cookie) => cookie.name as string));
       } else {
         console.log(`Auto push Name rules: ${config.autoPushName.join(',')}`);
         rules = config.autoPushName;
@@ -67,20 +78,20 @@ const handleAutoPush = _.debounce(async () => {
 
       // Convert cookie array to url##name => value, expirationDate object
       console.log('Converting cookie array to url##name => value, expirationDate object');
-      const oldProcessed = _.mapValues(
-        _.keyBy(oldCookiesFiltered, (cookie) => `${cookie.url}##${cookie.name}`),
-        (cookie) => _.pick(cookie, ['value', 'expirationDate']),
+      const oldProcessed = mapValues(
+        keyBy(oldCookiesFiltered, (cookie) => `${cookie.url}##${cookie.name}`),
+        (cookie) => pick(cookie, ['value', 'expirationDate']),
       );
-      const newProcessed = _.mapValues(
-        _.keyBy(newCookiesFiltered, (cookie) => `${cookie.url}##${cookie.name}`),
-        (cookie) => _.pick(cookie, ['value', 'expirationDate']),
+      const newProcessed = mapValues(
+        keyBy(newCookiesFiltered, (cookie) => `${cookie.url}##${cookie.name}`),
+        (cookie) => pick(cookie, ['value', 'expirationDate']),
       );
       console.log('Old processed', oldProcessed);
       console.log('New processed', newProcessed);
 
       // Key test: both must have exactly the same keys
       console.log('Key test: both must have exactly the same keys');
-      if (!_.isEqual(Object.keys(oldProcessed).sort(), Object.keys(newProcessed).sort())) {
+      if (!isEqual(Object.keys(oldProcessed).sort(), Object.keys(newProcessed).sort())) {
         console.log('Key test failed, need to push');
         bulk.push({ domain, cookies: newCookies });
         continue;
@@ -113,7 +124,7 @@ const handleAutoPush = _.debounce(async () => {
     }
     console.log(`Total ${bulk.length} domains need to be pushed`);
     if (bulk.length) {
-      await gist.set(bulk);
+      await cookieStore.setCookies(bulk);
       badge(`↑${bulk.length}`, 'green');
     }
   } catch (err) {
@@ -149,7 +160,7 @@ async function filterDomain(type: 'autoPush' | 'autoMerge'): Promise<Array<[stri
     list = await auto.getAutoMerge();
   }
   if (list.length) {
-    const ready = await gist.init();
+    const ready = await cookieStore.init();
     if (!ready) {
       return [];
     }

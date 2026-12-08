@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-const style = require('./domain.module.scss');
+import style from './domain.module.scss';
 
 interface Prop {
   domain: string;

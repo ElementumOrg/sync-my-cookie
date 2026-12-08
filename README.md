@@ -22,30 +22,25 @@ Current builds require Chrome (or another Chromium-based browser) **130 or newer
 
 ### From source
 
-Requirements: [Node.js](https://nodejs.org/) and [Yarn](https://yarnpkg.com/) (npm works too). On Windows, run the commands in Git Bash or WSL, since the build scripts use Unix shell commands.
+Requirements: [Node.js](https://nodejs.org/) 24.15 or newer (22.22.2+ also works) and [Yarn](https://yarnpkg.com/). On Windows, run the commands in Git Bash or WSL, since the build scripts use Unix shell commands.
 
 ```bash
 git clone https://github.com/ElementumOrg/sync-my-cookie.git
 cd sync-my-cookie
-yarn install        # or: npm install
-yarn build          # or: npm run build
+yarn install
+yarn build
+yarn test           # smoke tests against build/
 ```
 
 `yarn build` compiles the extension into `build/`. Then open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select that `build` folder. GitHub sign-in uses the extension's registered OAuth App; see [GitHub OAuth app (builds)](#github-oauth-app-builds) to use a different one.
 
-If the build fails with `error:0308010C:digital envelope routines::unsupported`, webpack 4 needs to be run with the legacy OpenSSL provider:
-
-```bash
-NODE_OPTIONS=--openssl-legacy-provider yarn build
-```
-
 ### Development build
 
 ```bash
-NODE_OPTIONS=--openssl-legacy-provider yarn dev:chrome
+yarn dev:chrome
 ```
 
-This watches the source files and rebuilds into `build/`. Click the reload icon for the extension on `chrome://extensions` after a rebuild; reopen the popup after popup-only changes.
+This watches the source files and rebuilds into `build/`. It does not type check; run `yarn typecheck` for that (`yarn build` does it automatically). Click the reload icon for the extension on `chrome://extensions` after a rebuild; reopen the popup after popup-only changes.
 
 To build the distributable zip locally:
 
@@ -98,7 +93,7 @@ The extension ships with the public Client ID of its registered GitHub OAuth App
 To build against a different OAuth App, create one, enable **Device Flow** in its settings, and override the Client ID:
 
    ```bash
-   GITHUB_CLIENT_ID=<client-id> NODE_OPTIONS=--openssl-legacy-provider yarn build
+   GITHUB_CLIENT_ID=<client-id> yarn build
    ```
 
 Because the device flow uses only a public client ID, it works for unpacked/manual installs regardless of the extension ID, and no secret is embedded in the extension.

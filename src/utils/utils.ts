@@ -1,7 +1,13 @@
-import { parse } from 'url';
+function getHostname(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch (e) {
+    return '';
+  }
+}
 
 export function getDomain(url: string): string {
-  const hostname = parse(url).hostname || '';
+  const hostname = getHostname(url);
   const lastDot = hostname.lastIndexOf('.');
   const nextDot = hostname.lastIndexOf('.', lastDot - 1);
   if (nextDot !== -1) {
