@@ -140,15 +140,3 @@ test('service worker auto pushes and auto merges', async () => {
   assert.strictEqual(world.merged[0] && world.merged[0].value, COOKIE_VALUE);
   assert.deepStrictEqual(world.errors, []);
 });
-
-test('hovering a domain lists its cookie names', async () => {
-  const world = createWorld(JSON.stringify(legacy));
-  const window = await openPage('popup', world);
-  const row = window.document.querySelector('[data-domain="example.com"]');
-  row.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
-  row.dispatchEvent(new window.MouseEvent('mouseenter', { bubbles: true }));
-  await sleep(1000);
-  assert.match(window.document.querySelector('.ant-tooltip').textContent, /1 cookies.*sid/);
-  assert.deepStrictEqual(world.errors, []);
-  window.close();
-});

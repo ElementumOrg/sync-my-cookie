@@ -4,7 +4,6 @@ import style from './popup.module.scss';
 import './global.scss';
 
 import { Button, Modal } from 'antd';
-import uniq from 'lodash/uniq';
 import Console from './components/console/console';
 import Domains from './components/domain-list/domain-list';
 
@@ -67,7 +66,6 @@ class Popup extends Component<{}, State> {
           currentDomain={this.state.currentDomain}
           onDomainChange={this.handleDomainChange}
           onDomainClose={this.handleDomainClose}
-          loadCookieNames={this.loadCookieNames}
         />
       </div>
     );
@@ -142,11 +140,6 @@ class Popup extends Component<{}, State> {
         },
       });
     }));
-  }
-
-  private loadCookieNames = async (domain: string) => {
-    const cookies = await cookieStore.getCookies(domain);
-    return uniq(cookies.map((cookie) => cookie.name as string));
   }
 
   private handleDomainChange = async (domain: string) => {

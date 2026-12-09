@@ -7,7 +7,6 @@ interface Prop {
   currentDomain: string;
   onDomainChange?: (domain: string) => void;
   onDomainClose?: (domain: string) => void;
-  loadCookieNames: (domain: string) => Promise<string[]>;
 }
 
 class DomainList extends Component<Prop> {
@@ -29,7 +28,6 @@ class DomainList extends Component<Prop> {
           active={domain === active}
           onClick={this.handleDomainClick}
           onClose={this.handleDomainClose}
-          loadCookieNames={this.props.loadCookieNames}
         />
       );
     });
