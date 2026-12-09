@@ -1,8 +1,8 @@
 $activeColor: #ff7875;
 $hoverColor: #ffa39e;
 .wrapper {
-  $borderSize: 5px;
-  height: 32px + $borderSize * 2;
+  $borderSize: 3px;
+  height: 24px + $borderSize * 2;
   box-sizing: border-box;
   border: $borderSize solid #bdc0ca;
   background-color: #bdc0ca;
@@ -26,18 +26,18 @@ $hoverColor: #ffa39e;
 
   .img {
     border-radius: 50%;
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
   }
 
   .domain {
-    font-size: 16px;
+    font-size: 14px;
     color: white;
   }
 
   .close {
-    height: 32px;
-    width: 32px;
+    height: 24px;
+    width: 24px;
     background-color: white;
     border-radius: 50%;
     display: flex;

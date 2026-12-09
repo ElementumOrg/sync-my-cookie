@@ -1,9 +1,7 @@
 .wrapper {
   box-sizing: content-box;
   height: 150px;
-  padding-left: 25px;
-  padding-right: 25px;
-  padding-top: 25px;
+  padding: 25px 17px 0 25px;
   background-color: #e6ebf3;
   overflow: auto;
   position: relative;
@@ -25,11 +23,19 @@
   }
 
   .domain {
-    margin-bottom: 20px;
+    margin-bottom: 8px;
   }
 }
 
 ::-webkit-scrollbar {
-  width: 0px;  /* remove scrollbar space */
-  background: transparent;  /* optional: just make scrollbar invisible */
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #9aa0b0;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
 }
