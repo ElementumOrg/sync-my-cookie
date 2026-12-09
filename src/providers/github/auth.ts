@@ -1,4 +1,4 @@
-import { setting } from './store';
+import { setting } from './config';
 
 const REGISTERED_CLIENT_ID = 'Ov23lix1ca59qPt8q41l';
 const CLIENT_ID = __GITHUB_CLIENT_ID__ || REGISTERED_CLIENT_ID;

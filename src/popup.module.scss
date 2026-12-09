@@ -1,6 +1,14 @@
 .wrapper {
   width: 400px;
   height: 450px;
+  position: relative;
+}
+
+.settingsButton {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
 }
 
 .settingWrapper {
@@ -13,6 +21,11 @@
 
 .setup {
   text-align: left;
+
+  .error {
+    color: #f5222d;
+    overflow-wrap: anywhere;
+  }
 
   h3 {
     margin-bottom: 8px;

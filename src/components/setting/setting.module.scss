@@ -1,48 +1,10 @@
 .wrapper {
-  height: 100%;
-  padding: 0 25px;
+  min-height: 600px;
+  padding: 10px 25px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: stretch;
-
-  .input {
-    margin-bottom: 10px;
-  }
-
-  .auth {
-    min-height: 32px;
-    margin-bottom: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .hint {
-    margin-bottom: 10px;
-    color: rgba(0, 0, 0, .45);
-    font-size: 13px;
-    text-align: center;
-  }
-
-  .code {
-    margin: 10px 0;
-    font-family: monospace;
-    letter-spacing: 2px;
-    text-align: center;
-  }
-
-  .filename {
-    margin-bottom: 0;
-  }
-
-  .collapse {
-    margin-bottom: 10px;
-  }
-
-  .panel {
-    border: 0;
-  }
 
   .logo {
     height: 100px;
@@ -51,195 +13,17 @@
     margin-bottom: 10px;
   }
 
-  .port {
-    margin-top: 10px;
-    display: flex;
-    justify-content: space-between;
-    .button {
-      display: inline-block;
-      width: 48%;
-    }
-  }
-
-  .domains {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid #eee;
-  }
-
-  .domainsHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
-    font-weight: 500;
-  }
-
-  .domainsList {
-    max-height: 140px;
-    overflow-y: auto;
-  }
-
-  .domainRow {
+  .provider {
     display: flex;
     align-items: center;
-    padding: 6px 4px;
-    border-bottom: 1px solid #f0f0f0;
-    font-size: 12px;
+    margin-bottom: 10px;
 
-    &:nth-child(odd) {
-      background-color: #fafafa;
+    span {
+      margin-right: 10px;
+    }
+
+    .select {
+      flex: 1;
     }
   }
-
-  .domainName {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .domainCount {
-    width: 70px;
-    flex-shrink: 0;
-    text-align: right;
-    white-space: nowrap;
-    color: #666;
-  }
-
-  .domainDate {
-    width: 150px;
-    flex-shrink: 0;
-    font-size: 11px;
-    text-align: right;
-    white-space: nowrap;
-    color: #999;
-  }
-
-  .domainsEmpty,
-  .domainsError {
-    padding: 6px 0;
-    color: #999;
-    font-size: 12px;
-  }
-
-  .domainsError {
-    color: #f5222d;
-  }
-}
-
-// Modal and popover content is rendered in a portal outside .wrapper.
-.cookiePopover {
-  width: 340px;
-}
-
-.cookieList {
-  max-height: 260px;
-  overflow-y: auto;
-}
-
-.cookieRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
-  align-items: baseline;
-  padding: 5px 0;
-  border-bottom: 1px solid #f0f0f0;
-  font-size: 12px;
-
-  &:last-child {
-    border-bottom: 0;
-  }
-}
-
-.cookieHeader {
-  padding-bottom: 4px;
-  border-bottom: 1px solid #e8e8e8;
-  color: #888;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.cookieName {
-  color: #333;
-  overflow-wrap: anywhere;
-}
-
-.cookieExpiry {
-  color: #888;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.cookieEmpty {
-  color: #999;
-  font-size: 12px;
-}
-
-.gistList {
-  display: block;
-  max-height: 300px;
-  padding-right: 4px;
-  overflow-y: auto;
-}
-
-.gistList .gistItem {
-  display: flex;
-  align-items: flex-start;
-  width: 100%;
-  margin-bottom: 8px;
-  padding: 10px 12px;
-  border: 1px solid #e8e8e8;
-  border-radius: 4px;
-  white-space: normal;
-  cursor: pointer;
-  transition: border-color .2s, background-color .2s;
-
-  &:hover {
-    border-color: #40a9ff;
-    background-color: #fafafa;
-  }
-
-  > span:first-child {
-    margin-top: 2px;
-  }
-
-  > span:last-child {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-.gistList .gistItemActive,
-.gistList .gistItemActive:hover {
-  border-color: #40a9ff;
-  background-color: #e6f7ff;
-}
-
-.gistTitle {
-  font-family: monospace;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.gistMeta {
-  margin-top: 2px;
-  color: #666;
-  font-size: 12px;
-}
-
-.gistDomains {
-  margin-top: 4px;
-  color: #999;
-  font-size: 11px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  white-space: normal;
-}
-
-.center {
-  padding: 20px 0;
-  text-align: center;
 }

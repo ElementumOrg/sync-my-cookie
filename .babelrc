@@ -1,6 +1,5 @@
 {
   "plugins": [
-    ["lodash"],
     ["import", { "libraryName": "antd", "style": true }],
   ],
   "presets": [

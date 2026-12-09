@@ -5,8 +5,6 @@ set -x
 
 TAG=$(git describe --tags)
 
-export NODE_OPTIONS=--openssl-legacy-provider
-
 yarn
 yarn build
 

@@ -1,13 +1,17 @@
 import React, { Component } from 'react';
-const style = require('./console.module.scss');
+import style from './console.module.scss';
 
 import { Button, Icon, Modal, Select, Spin, Switch, Tooltip } from 'antd';
-import { auto, AutoConfiguration, gist } from '../../utils/store';
+import { cookieStore } from '../../providers';
+import { auto, AutoConfiguration } from '../../utils/store';
 const { Textfit } = require('react-textfit');
 
-import _ from 'lodash';
+import uniq from 'lodash/uniq';
+
+const NO_WEBSITE_TITLE = 'SyncMyCookie';
 
 interface Prop {
+  isLoading: boolean;
   domain: string;
   canMerge: boolean;
   onMerge: () => void;
@@ -36,14 +40,14 @@ class Console extends Component<Prop, State> {
     };
   }
   public render() {
-    if (this.props.domain) {
+    if (!this.props.isLoading) {
       return (
         <div className={style.wrapper}>
           <Textfit
             className={style.domain}
             max={40}
           >
-            {this.props.domain}
+            {this.props.domain || NO_WEBSITE_TITLE}
           </Textfit>
           <div className={style.sliders}>
             <div className={style.one}>
@@ -99,6 +103,7 @@ class Console extends Component<Prop, State> {
               type='primary'
               onClick={this.handlePush}
               loading={this.state.pushLoading}
+              disabled={!this.props.domain}
               size='large'
             >
               Push
@@ -129,8 +134,8 @@ class Console extends Component<Prop, State> {
   }
 
   private handleAutoPushConfigClick = async () => {
-    const cookies = await gist.getCookies(this.props.domain);
-    const options = _.uniq(cookies.map((cookie) => cookie.name as string)).map((name) => {
+    const cookies = await cookieStore.getCookies(this.props.domain);
+    const options = uniq(cookies.map((cookie) => cookie.name as string)).map((name) => {
       return <Select.Option key={name}>{name}</Select.Option>;
     });
     this.setState({
