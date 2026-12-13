@@ -7,7 +7,7 @@ import * as keys from './keys';
 
 const chromeLocal = new Kevast(new KevastChromeLocal());
 const chromeSync = new Kevast(new KevastChromeSync());
-const gistStore = new Kevast();
+let gistStore = new Kevast();
 
 function getKey(name: string): string {
   switch (name) {
@@ -88,6 +88,12 @@ export const auto = {
 
 let initialized = false;
 let kevastGist: KevastGist | null = null
+// Rebuild with the new token/password/gist after a sign-in or import; the background worker can outlive that change.
+chrome.storage.onChanged.addListener((_, area) => {
+  if (area === 'sync') {
+    initialized = false;
+  }
+});
 export const gist = {
   async init(): Promise<boolean> {
     if (initialized) {
@@ -101,6 +107,7 @@ export const gist = {
     const gistId = await setting.get('gistId');
     const filename = await setting.get('filename');
     kevastGist = new KevastGist(token, gistId, filename)
+    gistStore = new Kevast();
     gistStore.add(kevastGist);
     gistStore.use(new KevastEncrypt(password));
     initialized = true;

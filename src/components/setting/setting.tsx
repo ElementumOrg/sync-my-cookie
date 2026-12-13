@@ -392,6 +392,8 @@ class Setting extends Component<Prop, State> {
     // GitHub keeps one token per user/app/scope and a new sign-in invalidates it, so browsers share it via import.
     const token = imported.token || this.state.token;
     if (imported.token) {
+      // Save now: until "Set" is clicked the old, invalid token stays stored and the next 401 signs this browser out.
+      await setting.set({ token: imported.token });
       this.loadUser(imported.token);
     }
     this.setState({
