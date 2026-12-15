@@ -6,6 +6,7 @@ const DEVICE_CODE_URL = 'https://github.com/login/device/code';
 const TOKEN_URL = 'https://github.com/login/oauth/access_token';
 const USER_URL = 'https://api.github.com/user';
 const SCOPE = 'gist';
+export const NEW_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=SyncMyCookie';
 const DEFAULT_VERIFICATION_URI = 'https://github.com/login/device';
 
 export interface DeviceAuthorization {
@@ -123,7 +124,7 @@ export async function getUser(token: string): Promise<GithubUser> {
 }
 
 export async function signOut(): Promise<void> {
-  await setting.remove('token');
+  await setting.set({ token: '' });
 }
 
 function delay(ms: number): Promise<void> {

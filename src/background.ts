@@ -8,7 +8,6 @@ const DEBOUNCE_DELAY = 10000;
 
 // Auto Merge
 const handleAutoMerge = async () => {
-  await gist.updateData()
   console.log('Auto merge running');
   const list = (await filterDomain('autoMerge')).map(([domain]) => domain);
   if (list.length === 0) {
@@ -16,6 +15,8 @@ const handleAutoMerge = async () => {
     return;
   }
   console.log(`Total ${list.length} domains need auto merge: ${list.join(',')}`);
+  // After filterDomain, which picks up a changed token.
+  await gist.updateData();
   let done = 0;
   for (const domain of list) {
     const cookies = await gist.getCookies(domain);
@@ -119,6 +120,7 @@ const handleAutoPush = _.debounce(async () => {
   } catch (err) {
     console.error(err);
     badge('err', 'black', 100000);
+    chrome.action.setTitle({ title: `Auto push failed: ${(err as Error).message}` });
   }
 }, DEBOUNCE_DELAY);
 
@@ -138,6 +140,7 @@ function badge(text: string, color: string = 'red', delay: number = 10000) {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name.startsWith('badge_clear_')) {
     chrome.action.setBadgeText({ text: '' });
+    chrome.action.setTitle({ title: chrome.runtime.getManifest().name });
   }
 });
 

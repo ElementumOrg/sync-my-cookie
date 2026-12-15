@@ -31,7 +31,13 @@ export const setting = {
     gistId?: string,
     filename?: string,
   }) {
-    const bulk = Object.entries(config).map((entry) => {
+    const { token, ...synced } = config;
+    // The token stays on this device: Chrome sync would hand it to other browsers and overwrite theirs.
+    if (token !== undefined) {
+      // Not through Kevast, which drops '' instead of storing it.
+      await new Promise<void>((resolve) => chrome.storage.local.set({ [keys.TOKEN_KEY]: token }, resolve));
+    }
+    const bulk = Object.entries(synced).map((entry) => {
       return {
         key: getKey(entry[0]),
         value: entry[1],
@@ -43,6 +49,18 @@ export const setting = {
     await chromeSync.bulkSet(bulk);
   },
   async get(key: 'token' | 'password' | 'gistId' | 'filename'): Promise<string | undefined> {
+    if (key === 'token') {
+      const local = await chromeLocal.get(keys.TOKEN_KEY);
+      if (local !== undefined) {
+        return local; // '' means signed out on this device
+      }
+      // Up to 3.1.3 the token lived in Chrome sync: adopt it once, then this device is independent.
+      const legacy = await chromeSync.get(keys.TOKEN_KEY);
+      if (legacy) {
+        await chromeLocal.set(keys.TOKEN_KEY, legacy);
+      }
+      return legacy;
+    }
     return chromeSync.get(getKey(key));
   },
   async remove(key: 'token' | 'password' | 'gistId' | 'filename') {
@@ -89,8 +107,8 @@ export const auto = {
 let initialized = false;
 let kevastGist: KevastGist | null = null
 // Rebuild with the new token/password/gist after a sign-in or import; the background worker can outlive that change.
-chrome.storage.onChanged.addListener((_, area) => {
-  if (area === 'sync') {
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync' || keys.TOKEN_KEY in changes) {
     initialized = false;
   }
 });

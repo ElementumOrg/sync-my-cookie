@@ -76,19 +76,21 @@ In order to share cookies across devices, this extension encrypts your cookies a
 
 If you have suggestions for using other types of storage to save data, please create an issue [here](https://github.com/ElementumOrg/sync-my-cookie/issues).
 
-### Sign in with GitHub
+### Connect to GitHub
 Right click on the extension and click on `Options`.
 
 ![right click](./assets/docs/right_click.jpg)
 
-Click **Sign in with GitHub**. A dialog shows a short code; enter it on <https://github.com/login/device> and authorize the extension. Only the `gist` scope is requested; you don't need to create a personal access token.
+Each browser uses its own GitHub token, kept only on that device. [Create a personal access token](https://github.com/settings/tokens/new?scopes=gist&description=SyncMyCookie) with only the `gist` scope, paste it into Settings and click **Use token**. Create a separate token for every browser; they work independently and can be revoked one by one.
+
+If you use a single browser, you can click **Sign in with GitHub** instead and enter the shown code on <https://github.com/login/device>. Don't use this on several browsers: a new sign-in can replace the previous token and sign the other browser out.
 
 ### Configure Extension
 After signing in, set an encryption key to encrypt the data and click `Set`. The key is used to encrypt the Gist data, so use the same key on every browser.
 
 Now feel free to use this extension.
 
-Note: If the optional `Gist ID` and `Filename` fields are empty, the extension reuses the newest existing sync Gist, or creates one if none exists. To synchronize cookies between two browsers, sign in on one browser, click `Export` there and `Import` + `Set` on the other. Export copies the GitHub authorization, encryption key, Gist ID and Filename, so keep the exported string private. Don't sign in with GitHub on each browser: GitHub keeps a single token for the extension, and every new sign-in invalidates it on all other browsers.
+Note: If the optional `Gist ID` and `Filename` fields are empty, the extension reuses the newest existing sync Gist, or creates one if none exists. To synchronize cookies between two browsers, add a separate GitHub token on each, then click `Export` on the first and `Import` + `Set` on the other. Export copies the encryption key, Gist ID and Filename, but not the GitHub token. Keep the exported string private.
 
 When `Gist ID` is empty, clicking `Set` lets you pick an existing sync Gist (showing its last update and number of domains). The Settings page also lists the domains in the selected Gist with their cookie counts and last push times. For Gists created before per-domain timestamps were recorded, the Gist's last update time is shown until the next push.
 

@@ -13,6 +13,7 @@ import { getDomain, move2Front } from './utils/utils';
 
 interface State {
   isSetting: boolean;
+  error: string;
   currentDomain: string;
   domainList: string[];
 }
@@ -22,12 +23,23 @@ class Popup extends Component<{}, State> {
     super(prop);
     this.state = {
       isSetting: false,
+      error: '',
       currentDomain: '',
       domainList: [],
     };
   }
   public render() {
-    return this.state.isSetting ? (
+    return this.state.error ? (
+      <div className={style.wrapper}>
+        <div className={style.settingWrapper}>
+          <div className={style.setup}>
+            <h3>Could not load your Gist</h3>
+            <p>{this.state.error}</p>
+            <Button type='primary' onClick={this.handleOpenSettings}>Open Settings</Button>
+          </div>
+        </div>
+      </div>
+    ) : this.state.isSetting ? (
       <div className={style.wrapper}>
         <div className={style.settingWrapper}>
           <div className={style.setup}>
@@ -35,7 +47,7 @@ class Popup extends Component<{}, State> {
             <p>SyncMyCookie needs GitHub access and an encryption key:</p>
             <ol>
               <li>Open Settings.</li>
-              <li>Click <b>Sign in with GitHub</b> and enter the code shown on GitHub.</li>
+              <li>Add a GitHub token for this browser.</li>
               <li>Set an encryption key and click <b>Set</b>.</li>
             </ol>
             <Button type='primary' onClick={this.handleOpenSettings}>Open Settings</Button>
@@ -167,7 +179,7 @@ class Popup extends Component<{}, State> {
       });
     } catch (err) {
       this.setState({
-        isSetting: true,
+        error: (err as Error).message || 'Unknown error',
       });
     }
   }

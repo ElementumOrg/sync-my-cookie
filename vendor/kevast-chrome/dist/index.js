@@ -13,7 +13,7 @@ class KevastChromeSync {
         return __awaiter(this, void 0, void 0, function* () {
             const promises = [
                 ...event.set.map(pair => set('sync', pair)),
-                ...event.removed.map(pair => remove('sync', pair[0])),
+                ...event.removed.map(key => remove('sync', key)),
                 event.clear ? clear('sync') : Promise.resolve()
             ];
             yield Promise.all(promises);
@@ -31,7 +31,7 @@ class KevastChromeLocal {
         return __awaiter(this, void 0, void 0, function* () {
             const promises = [
                 ...event.set.map(pair => set('local', pair)),
-                ...event.removed.map(pair => remove('local', pair[0])),
+                ...event.removed.map(key => remove('local', key)),
                 event.clear ? clear('local') : Promise.resolve()
             ];
             yield Promise.all(promises);

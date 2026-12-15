@@ -90,18 +90,27 @@ class Setting extends Component<Prop, State> {
           <div>
             {!this.state.authLoading && (
               <p className={style.hint}>
-                Sign in with GitHub to let SyncMyCookie access your private Gists.
-                Only the <b>gist</b> scope is requested.
+                Give each browser its own GitHub token, so they never sign each other out.{' '}
+                <a href={github.NEW_TOKEN_URL} target='_blank' rel='noopener noreferrer'>Create a token</a>
+                {' '}with the <b>gist</b> scope and paste it here.
               </p>
             )}
+            <Input.Search
+              type='password'
+              autoComplete='off'
+              placeholder='GitHub personal access token'
+              enterButton='Use token'
+              className={style.input}
+              disabled={this.state.authLoading}
+              onSearch={this.handleToken}
+            />
             {!this.state.authLoading && (
               <p className={style.hint}>
-                Already signed in on another browser? Click <b>Export</b> there and <b>Import</b> here instead.
-                Signing in here signs that browser out.
+                Using only one browser? You can sign in instead.
+                Signing in again on another browser signs this one out.
               </p>
             )}
             <Button
-              type='primary'
               icon='github'
               block={true}
               className={style.input}
@@ -238,7 +247,7 @@ class Setting extends Component<Prop, State> {
             <div className={style.domainsError}>{this.state.domainsError}</div>
           )}
           {!this.state.token ? (
-            <div className={style.domainsEmpty}>Sign in with GitHub to see synced domains.</div>
+            <div className={style.domainsEmpty}>Add a GitHub token to see synced domains.</div>
           ) : !this.state.gistId ? (
             <div className={style.domainsEmpty}>Select a Gist to see synced domains.</div>
           ) : !this.state.password ? (
@@ -330,12 +339,35 @@ class Setting extends Component<Prop, State> {
       const user = await github.getUser(token);
       this.setState({ login: user.login });
     } catch (err) {
-      // Only drop the token if it is still the stored one: a newer token may have arrived via chrome.storage.sync.
+      // Only drop the token if it is still the stored one: another settings tab may have replaced it.
       if ((err as any).status === 401 && await setting.get('token') === token) {
         await github.signOut();
         this.setState({ token: '', login: '', domains: [], domainsError: '' });
-        message.warning('Signed out: GitHub sign-in was used on another browser. Export settings there and Import here.', 10);
+        message.warning('GitHub no longer accepts the token of this browser. Create a new one and paste it here.', 10);
       }
+    } finally {
+      this.setState({ authLoading: false });
+    }
+  }
+  private handleToken = async (value: string) => {
+    const token = value.trim();
+    if (!token) {
+      return;
+    }
+    this.setState({ authLoading: true });
+    try {
+      const user = await github.getUser(token);
+      await setting.set({ token });
+      this.setState({ token, login: user.login, domains: [], domainsError: '' }, () => {
+        if (this.state.password && this.state.gistId) {
+          this.loadDomains();
+        }
+      });
+      message.success(`Signed in as ${user.login}`);
+    } catch (err) {
+      message.error((err as any).status === 401
+        ? 'GitHub rejected this token'
+        : (err as Error).message || 'Failed to check the token');
     } finally {
       this.setState({ authLoading: false });
     }
@@ -376,6 +408,8 @@ class Setting extends Component<Prop, State> {
     this.setState({ authLoading: true });
     try {
       await github.signOut();
+      // Also drop the copy that versions up to 3.1.3 left in Chrome sync.
+      await setting.remove('token');
       this.setState({ token: '', login: '', domains: [], domainsError: '' });
     } finally {
       this.setState({ authLoading: false });
@@ -389,15 +423,8 @@ class Setting extends Component<Prop, State> {
       message.error('Fail to import: Invalid data');
       return;
     }
-    // GitHub keeps one token per user/app/scope and a new sign-in invalidates it, so browsers share it via import.
-    const token = imported.token || this.state.token;
-    if (imported.token) {
-      // Save now: until "Set" is clicked the old, invalid token stays stored and the next 401 signs this browser out.
-      await setting.set({ token: imported.token });
-      this.loadUser(imported.token);
-    }
+    // Tokens in exports from 3.1.2 and 3.1.3 are ignored: each browser uses its own.
     this.setState({
-      token,
       password: imported.password,
       gistId: imported.gistId,
       filename: imported.filename,
@@ -426,7 +453,6 @@ class Setting extends Component<Prop, State> {
       this.state.filename
     ) {
       const base64 = btoa(JSON.stringify({
-        token: this.state.token,
         password: this.state.password,
         gistId: this.state.gistId,
         filename: this.state.filename,
@@ -446,7 +472,7 @@ class Setting extends Component<Prop, State> {
   }
   private handleClick = async () => {
     if (!this.state.token) {
-      message.error('Sign in with GitHub first');
+      message.error('Add a GitHub token first');
       return;
     }
     if (!this.state.gistId) {
@@ -471,7 +497,8 @@ class Setting extends Component<Prop, State> {
       });
       return;
     }
-    await new Promise<void>((resolve) => chrome.storage.local.clear(resolve));
+    // Not clear(): the token of this device lives in local storage too.
+    await new Promise<void>((resolve) => chrome.storage.local.remove(keys.AUTO_CONFIG_KEY, resolve));
     const gistId = await kevastGist.getGistId();
     const filename = await kevastGist.getFilename();
     await setting.set({
@@ -487,7 +514,7 @@ class Setting extends Component<Prop, State> {
   }
   private openGistSelector = async (forSet: boolean) => {
     if (!this.state.token) {
-      message.error('Sign in with GitHub first');
+      message.error('Add a GitHub token first');
       return;
     }
     this.pendingSet = forSet;
