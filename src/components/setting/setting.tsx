@@ -90,27 +90,12 @@ class Setting extends Component<Prop, State> {
           <div>
             {!this.state.authLoading && (
               <p className={style.hint}>
-                Give each browser its own GitHub token, so they never sign each other out.{' '}
-                <a href={github.NEW_TOKEN_URL} target='_blank' rel='noopener noreferrer'>Create a token</a>
-                {' '}with the <b>gist</b> scope and paste it here.
-              </p>
-            )}
-            <Input.Search
-              type='password'
-              autoComplete='off'
-              placeholder='GitHub personal access token'
-              enterButton='Use token'
-              className={style.input}
-              disabled={this.state.authLoading}
-              onSearch={this.handleToken}
-            />
-            {!this.state.authLoading && (
-              <p className={style.hint}>
-                Using only one browser? You can sign in instead.
-                Signing in again on another browser signs this one out.
+                Sign in with GitHub to let SyncMyCookie access your private Gists.
+                Only the <b>gist</b> scope is requested.
               </p>
             )}
             <Button
+              type='primary'
               icon='github'
               block={true}
               className={style.input}
@@ -119,6 +104,23 @@ class Setting extends Component<Prop, State> {
             >
               Sign in with GitHub
             </Button>
+            <Collapse bordered={false} className={style.collapse}>
+              <Collapse.Panel header='Use a personal access token instead' key='1' className={style.panel}>
+                <p className={style.hint}>
+                  Useful if signing in on one browser signs out another.{' '}
+                  <a href={github.NEW_TOKEN_URL} target='_blank' rel='noopener noreferrer'>Create a token</a>
+                  {' '}with the <b>gist</b> scope for each browser.
+                </p>
+                <Input.Search
+                  type='password'
+                  autoComplete='off'
+                  placeholder='GitHub personal access token'
+                  enterButton='Use token'
+                  disabled={this.state.authLoading}
+                  onSearch={this.handleToken}
+                />
+              </Collapse.Panel>
+            </Collapse>
           </div>
         )}
         <Modal
@@ -247,7 +249,7 @@ class Setting extends Component<Prop, State> {
             <div className={style.domainsError}>{this.state.domainsError}</div>
           )}
           {!this.state.token ? (
-            <div className={style.domainsEmpty}>Add a GitHub token to see synced domains.</div>
+            <div className={style.domainsEmpty}>Sign in with GitHub to see synced domains.</div>
           ) : !this.state.gistId ? (
             <div className={style.domainsEmpty}>Select a Gist to see synced domains.</div>
           ) : !this.state.password ? (
@@ -343,7 +345,7 @@ class Setting extends Component<Prop, State> {
       if ((err as any).status === 401 && await setting.get('token') === token) {
         await github.signOut();
         this.setState({ token: '', login: '', domains: [], domainsError: '' });
-        message.warning('GitHub no longer accepts the token of this browser. Create a new one and paste it here.', 10);
+        message.warning('GitHub no longer accepts the sign-in of this browser. Sign in again.', 10);
       }
     } finally {
       this.setState({ authLoading: false });
@@ -472,7 +474,7 @@ class Setting extends Component<Prop, State> {
   }
   private handleClick = async () => {
     if (!this.state.token) {
-      message.error('Add a GitHub token first');
+      message.error('Sign in with GitHub first');
       return;
     }
     if (!this.state.gistId) {
@@ -514,7 +516,7 @@ class Setting extends Component<Prop, State> {
   }
   private openGistSelector = async (forSet: boolean) => {
     if (!this.state.token) {
-      message.error('Add a GitHub token first');
+      message.error('Sign in with GitHub first');
       return;
     }
     this.pendingSet = forSet;

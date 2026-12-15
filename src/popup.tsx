@@ -47,7 +47,7 @@ class Popup extends Component<{}, State> {
             <p>SyncMyCookie needs GitHub access and an encryption key:</p>
             <ol>
               <li>Open Settings.</li>
-              <li>Add a GitHub token for this browser.</li>
+              <li>Click <b>Sign in with GitHub</b> and enter the code shown in Settings on GitHub.</li>
               <li>Set an encryption key and click <b>Set</b>.</li>
             </ol>
             <Button type='primary' onClick={this.handleOpenSettings}>Open Settings</Button>
