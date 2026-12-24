@@ -163,14 +163,14 @@ class Popup extends Component<{}, State> {
   }
 
   private async initGist() {
-    const ready = await gist.init();
-    if (!ready) {
-      this.setState({
-        isSetting: true,
-      });
-      return;
-    }
     try {
+      const ready = await gist.init();
+      if (!ready) {
+        this.setState({
+          isSetting: true,
+        });
+        return;
+      }
       const domainList = await gist.getDomainList();
       this.setState((prevState) => {
         return {

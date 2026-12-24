@@ -1,4 +1,4 @@
-import { setting } from './store';
+import { setting, TokenRefresh } from './store';
 
 const REGISTERED_CLIENT_ID = 'Ov23lix1ca59qPt8q41l';
 const CLIENT_ID = __GITHUB_CLIENT_ID__ || REGISTERED_CLIENT_ID;
@@ -80,11 +80,13 @@ export async function waitForAuthorization(auth: DeviceAuthorization): Promise<s
     });
     const data = await response.json() as {
       access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
       error?: string;
       error_description?: string;
     };
     if (data.access_token) {
-      await setting.set({token: data.access_token});
+      await setting.set({ token: data.access_token, refresh: toRefresh(data) });
       return data.access_token;
     }
     if (data.error === 'authorization_pending') {
@@ -103,6 +105,44 @@ export async function waitForAuthorization(auth: DeviceAuthorization): Promise<s
     throw new Error(data.error_description || data.error || 'GitHub authorization failed');
   }
   throw new Error('GitHub authorization code expired');
+}
+
+// Returns undefined when GitHub rejects the refresh token: only a new sign-in helps then.
+export async function refreshToken(
+  refresh: TokenRefresh,
+): Promise<{ token: string, refresh?: TokenRefresh } | undefined> {
+  const response = await fetch(TOKEN_URL, {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+      client_id: CLIENT_ID,
+      grant_type: 'refresh_token',
+      refresh_token: refresh.refreshToken,
+    }).toString(),
+  });
+  const data = await response.json() as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    error?: string;
+    error_description?: string;
+  };
+  if (data.access_token) {
+    return { token: data.access_token, refresh: toRefresh(data) };
+  }
+  if (data.error === 'bad_refresh_token') {
+    return undefined;
+  }
+  throw new Error(data.error_description || data.error || 'Failed to refresh the GitHub sign-in');
+}
+
+function toRefresh(data: { refresh_token?: string, expires_in?: number }): TokenRefresh | undefined {
+  return data.refresh_token && data.expires_in
+    ? { refreshToken: data.refresh_token, expiresAt: Date.now() + data.expires_in * 1000 }
+    : undefined;
 }
 
 export async function getUser(token: string): Promise<GithubUser> {

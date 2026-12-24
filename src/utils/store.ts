@@ -3,11 +3,26 @@ import { KevastChromeLocal, KevastChromeSync } from 'kevast-chrome';
 import { KevastEncrypt } from 'kevast-encrypt';
 import { KevastGist } from '../utils/kevast-gist';
 import { Pair } from 'kevast/dist/Pair';
+import { refreshToken } from './github-auth';
 import * as keys from './keys';
 
 const chromeLocal = new Kevast(new KevastChromeLocal());
 const chromeSync = new Kevast(new KevastChromeSync());
 let gistStore = new Kevast();
+const REFRESH_MARGIN = 5 * 60 * 1000;
+
+export interface TokenRefresh {
+  refreshToken: string;
+  expiresAt: number;
+}
+
+async function getTokenRefresh(): Promise<TokenRefresh | undefined> {
+  return (await chrome.storage.local.get(keys.TOKEN_REFRESH_KEY))[keys.TOKEN_REFRESH_KEY];
+}
+
+function isExpiring(refresh?: TokenRefresh): refresh is TokenRefresh {
+  return !!refresh && refresh.expiresAt - REFRESH_MARGIN < Date.now();
+}
 
 function getKey(name: string): string {
   switch (name) {
@@ -27,15 +42,19 @@ function getKey(name: string): string {
 export const setting = {
   async set(config: {
     token?: string,
+    refresh?: TokenRefresh,
     password?: string,
     gistId?: string,
     filename?: string,
   }) {
-    const { token, ...synced } = config;
+    const { token, refresh, ...synced } = config;
     // The token stays on this device: Chrome sync would hand it to other browsers and overwrite theirs.
     if (token !== undefined) {
       // Not through Kevast, which drops '' instead of storing it.
-      await new Promise<void>((resolve) => chrome.storage.local.set({ [keys.TOKEN_KEY]: token }, resolve));
+      await new Promise<void>((resolve) => chrome.storage.local.set({
+        [keys.TOKEN_KEY]: token,
+        [keys.TOKEN_REFRESH_KEY]: refresh || null,
+      }, resolve));
     }
     const bulk = Object.entries(synced).map((entry) => {
       return {
@@ -50,6 +69,17 @@ export const setting = {
   },
   async get(key: 'token' | 'password' | 'gistId' | 'filename'): Promise<string | undefined> {
     if (key === 'token') {
+      if (isExpiring(await getTokenRefresh())) {
+        // A refresh token works once, so popup, settings and background must not use it at the same time.
+        await (navigator as any).locks.request('token-refresh', async () => {
+          const refresh = await getTokenRefresh();
+          const renewed = isExpiring(refresh) && await refreshToken(refresh);
+          // Skip if the user signed in or out meanwhile.
+          if (renewed && (await getTokenRefresh())?.refreshToken === refresh?.refreshToken) {
+            await setting.set(renewed);
+          }
+        });
+      }
       const local = await chromeLocal.get(keys.TOKEN_KEY);
       if (local !== undefined) {
         return local; // '' means signed out on this device
@@ -105,6 +135,7 @@ export const auto = {
 };
 
 let initialized = false;
+let gistToken: string | undefined;
 let kevastGist: KevastGist | null = null
 // Rebuild with the new token/password/gist after a sign-in or import; the background worker can outlive that change.
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -114,10 +145,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 export const gist = {
   async init(): Promise<boolean> {
-    if (initialized) {
+    const token = await setting.get('token');
+    if (initialized && token === gistToken) {
       return true;
     }
-    const token = await setting.get('token');
     const password = await setting.get('password');
     if (!token || !password) {
       return false;
@@ -128,6 +159,7 @@ export const gist = {
     gistStore = new Kevast();
     gistStore.add(kevastGist);
     gistStore.use(new KevastEncrypt(password));
+    gistToken = token;
     initialized = true;
     return true;
   },

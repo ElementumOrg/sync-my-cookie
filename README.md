@@ -81,9 +81,9 @@ Right click on the extension and click on `Options`.
 
 ![right click](./assets/docs/right_click.jpg)
 
-Click **Sign in with GitHub**. A dialog shows a short code; enter it on <https://github.com/login/device> and authorize the extension. Only the `gist` scope is requested. Sign in on each browser; the sign-in is kept only on that device.
+Click **Sign in with GitHub**. A dialog shows a short code; enter it on <https://github.com/login/device> and authorize the extension. Only the `gist` scope is requested. Sign in on each browser; the sign-in is kept only on that device and renewed automatically when GitHub issues one that expires.
 
-Optional: if signing in on one browser signs out another, open **Use a personal access token instead**. [Create a token](https://github.com/settings/tokens/new?scopes=gist&description=SyncMyCookie) with only the `gist` scope, paste it and click **Use token**. Create a separate token for every browser; they work independently and can be revoked one by one.
+Optional: if you prefer not to sign in with GitHub, open **Use a personal access token instead**. [Create a token](https://github.com/settings/tokens/new?scopes=gist&description=SyncMyCookie) with only the `gist` scope, paste it and click **Use token**. Create a separate token for every browser; they work independently and can be revoked one by one.
 
 ### Configure Extension
 After signing in, set an encryption key to encrypt the data and click `Set`. The key is used to encrypt the Gist data, so use the same key on every browser.

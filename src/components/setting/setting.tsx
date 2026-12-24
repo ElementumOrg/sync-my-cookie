@@ -107,7 +107,7 @@ class Setting extends Component<Prop, State> {
             <Collapse bordered={false} className={style.collapse}>
               <Collapse.Panel header='Use a personal access token instead' key='1' className={style.panel}>
                 <p className={style.hint}>
-                  Useful if signing in on one browser signs out another.{' '}
+                  Only needed if you prefer not to sign in with GitHub.{' '}
                   <a href={github.NEW_TOKEN_URL} target='_blank' rel='noopener noreferrer'>Create a token</a>
                   {' '}with the <b>gist</b> scope for each browser.
                 </p>
@@ -322,7 +322,9 @@ class Setting extends Component<Prop, State> {
     );
   }
   public async componentDidMount() {
-    const token = await setting.get('token') || '';
+    const token = await setting.get('token').catch((err: Error) => {
+      message.error(`Could not renew the GitHub sign-in: ${err.message}. Reload this page to try again.`, 10);
+    }) || '';
     const password = await setting.get('password') || '';
     const gistId = await setting.get('gistId') || '';
     const filename = await setting.get('filename') || '';
@@ -487,8 +489,9 @@ class Setting extends Component<Prop, State> {
     this.setState({
       loading: true,
     });
-    const kevastGist = new KevastGist(this.state.token, this.state.gistId, this.state.filename);
+    let kevastGist: KevastGist;
     try {
+      kevastGist = new KevastGist(await setting.get('token') || '', this.state.gistId, this.state.filename);
       await kevastGist.init();
     } catch (err) {
       this.setState({ loading: false });
@@ -504,7 +507,6 @@ class Setting extends Component<Prop, State> {
     const gistId = await kevastGist.getGistId();
     const filename = await kevastGist.getFilename();
     await setting.set({
-      token: this.state.token,
       password: this.state.password,
       gistId,
       filename,
@@ -527,7 +529,7 @@ class Setting extends Component<Prop, State> {
       selectedGistId: this.state.gistId || undefined,
     });
     try {
-      const gists = await listGistCandidates(this.state.token);
+      const gists = await listGistCandidates(await setting.get('token') || '');
       if (forSet && gists.length === 0) {
         this.pendingSet = false;
         this.setState({ gistModal: false, gistsLoading: false });
@@ -582,7 +584,8 @@ class Setting extends Component<Prop, State> {
     this.setState({ domainsLoading: true, domainsError: '' });
     try {
       const store = new Kevast();
-      const gistStorage = new KevastGist(token, gistId, this.state.filename || DEFAULT_FILENAME);
+      const currentToken = await setting.get('token') || '';
+      const gistStorage = new KevastGist(currentToken, gistId, this.state.filename || DEFAULT_FILENAME);
       store.add(gistStorage);
       store.use(new KevastEncrypt(password));
       const domainList = JSON.parse(await store.get(keys.DOMAIN_LIST_KEY) || '[]') as string[];
